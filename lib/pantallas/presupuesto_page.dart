@@ -87,7 +87,7 @@ class PresupuestoPage extends StatelessWidget {
               label: const Text('Otro gasto'),
             )
           : null,
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           Text(p.nombre, style: tema.textTheme.titleLarge),
@@ -136,7 +136,7 @@ class PresupuestoPage extends StatelessWidget {
                 ),
               ),
         ],
-      ),
+      )),
     );
   }
 }

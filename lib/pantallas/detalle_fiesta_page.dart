@@ -65,7 +65,7 @@ class DetalleFiestaPage extends StatelessWidget {
                 builder: (_) => FormularioParty(party: p))),
           ),
       ]),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Row(children: [
@@ -145,7 +145,7 @@ class DetalleFiestaPage extends StatelessWidget {
           else
             for (final s in solicitudes) TarjetaSolicitud(solicitud: s),
         ],
-      ),
+      )),
     );
   }
 }

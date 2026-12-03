@@ -17,7 +17,7 @@ class PerfilPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cuerpo = const _ContenidoPerfil();
     if (comoPestana) return cuerpo;
-    return Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: cuerpo);
+    return Scaffold(appBar: AppBar(title: const Text('Mi perfil')), body: SafeArea(top: false, child: cuerpo));
   }
 }
 

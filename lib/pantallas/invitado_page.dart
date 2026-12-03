@@ -194,7 +194,7 @@ class DetalleFiestaPublica extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(p.nombre)),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const Imagen('assets/images/terraza_splash.jpg', alto: 180),
@@ -235,7 +235,7 @@ class DetalleFiestaPublica extends StatelessWidget {
                     : 'Boletos agotados'),
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -502,7 +502,7 @@ class DetalleBoletoPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mi boleto')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -556,7 +556,7 @@ class DetalleBoletoPage extends StatelessWidget {
                 : 'Ya no se puede cancelar'),
           ),
         ],
-      ),
+      )),
     );
   }
 }

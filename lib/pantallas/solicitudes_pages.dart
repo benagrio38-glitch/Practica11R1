@@ -227,7 +227,7 @@ class DetalleSolicitudPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Solicitud')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Row(children: [
@@ -346,7 +346,7 @@ class DetalleSolicitudPage extends StatelessWidget {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }
@@ -404,7 +404,7 @@ class _ResponderSolicitudPageState extends State<ResponderSolicitudPage> {
     final p = app.party(s.partyId)!;
     return Scaffold(
       appBar: AppBar(title: const Text('Cotizar')),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
@@ -462,7 +462,7 @@ class _ResponderSolicitudPageState extends State<ResponderSolicitudPage> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

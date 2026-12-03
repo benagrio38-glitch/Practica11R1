@@ -172,7 +172,7 @@ class DetalleServicioPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.nombre)),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Imagen(s.imagen, alto: 200),
@@ -203,7 +203,7 @@ class DetalleServicioPage extends StatelessWidget {
               label: const Text('Solicitar cotización'),
             ),
         ],
-      ),
+      )),
     );
   }
 }

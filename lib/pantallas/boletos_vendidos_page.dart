@@ -46,7 +46,7 @@ class _BoletosVendidosPageState extends State<BoletosVendidosPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Boletos vendidos')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(p.nombre, style: Theme.of(context).textTheme.titleLarge),
@@ -94,7 +94,7 @@ class _BoletosVendidosPageState extends State<BoletosVendidosPage> {
                 ),
               ),
         ],
-      ),
+      )),
     );
   }
 }
