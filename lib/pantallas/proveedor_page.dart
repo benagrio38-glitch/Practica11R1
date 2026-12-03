@@ -155,8 +155,10 @@ class MisServicios extends StatelessWidget {
                 icon: const Icon(Icons.edit),
                 label: const Text('Editar'),
               ),
-              const Spacer(),
-              Text(s.activo ? 'Activo' : 'Desactivado'),
+              Expanded(
+                child: Text(s.activo ? 'Activo' : 'Desactivado',
+                    textAlign: TextAlign.end),
+              ),
               Switch(
                 value: s.activo,
                 onChanged: (v) => resultado(

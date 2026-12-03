@@ -57,6 +57,19 @@ Future<bool> confirmar(BuildContext context,
   return r ?? false;
 }
 
+/// Calendario desde hoy hasta dos años. Si la fecha inicial ya pasó se usa
+/// hoy, porque showDatePicker truena con una fecha fuera de rango.
+Future<DateTime?> elegirDia(
+    BuildContext context, DateTime? inicial, DateTime ahora) {
+  final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+  final ultimo = DateTime(ahora.year + 2, 12, 31);
+  var dia = inicial ?? hoy;
+  if (dia.isBefore(hoy)) dia = hoy;
+  if (dia.isAfter(ultimo)) dia = ultimo;
+  return showDatePicker(
+      context: context, initialDate: dia, firstDate: hoy, lastDate: ultimo);
+}
+
 /// Muestra el error si lo hay; regresa true si todo salió bien.
 bool resultado(BuildContext context, String? error, {String? exito}) {
   if (error != null) {
@@ -71,7 +84,9 @@ bool resultado(BuildContext context, String? error, {String? exito}) {
 
 String? validarCorreo(String? v) {
   if (v == null || v.trim().isEmpty) return 'Escribe tu correo';
-  if (!v.contains('@') || !v.contains('.')) return 'El correo no es válido';
+  if (!RegExp(r'^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$').hasMatch(v.trim())) {
+    return 'El correo no es válido';
+  }
   return null;
 }
 

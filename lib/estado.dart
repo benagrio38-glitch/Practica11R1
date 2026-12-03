@@ -34,7 +34,13 @@ class AppState extends ChangeNotifier {
   late final ServicioPresupuesto presupuesto;
 
   // Sesión activa (el splash la revisa para saber a dónde mandar).
-  Usuario? actual;
+  Usuario? _actual;
+  Usuario? _ultimo;
+  Usuario? get actual => _actual;
+  set actual(Usuario? u) {
+    _actual = u;
+    if (u != null) _ultimo = u;
+  }
 
   /// Ejecuta una operación de los servicios. Si una regla no se cumple
   /// regresa el mensaje de error; si todo sale bien redibuja y regresa null.
@@ -64,9 +70,15 @@ class AppState extends ChangeNotifier {
 
   // ---------- Consultas que usan varias pantallas ----------
 
-  Usuario get yo => actual!;
+  // Al cerrar sesión la pantalla anterior sigue un momento en la animación;
+  // por eso se conserva el último usuario.
+  Usuario get yo => _actual ?? _ultimo!;
 
-  Party? party(int id) => repo.party(id);
+  Party? party(int id) {
+    fiestas.finalizarVencidas();
+    return repo.party(id);
+  }
+
   Servicio? servicio(int id) => repo.servicio(id);
   Usuario? usuario(int id) => repo.usuario(id);
 

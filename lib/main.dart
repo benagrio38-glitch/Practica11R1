@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'estado.dart';
 import 'pantallas/splash_page.dart';
@@ -29,6 +30,9 @@ class _RecuPartyAppState extends State<RecuPartyApp> {
       child: MaterialApp(
         title: 'RecuParty R1',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('es', 'MX'),
+        supportedLocales: const [Locale('es', 'MX')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(

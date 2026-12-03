@@ -39,10 +39,27 @@ class _ContenidoPerfilState extends State<_ContenidoPerfil> {
   void initState() {
     super.initState();
     final u = AppScope.leer(context).yo;
+    _visto = u.actualizadoEn;
     _nombre = TextEditingController(text: u.nombre);
     _correo = TextEditingController(text: u.correo);
     _negocio = TextEditingController(text: u.nombreNegocio ?? '');
     _telefono = TextEditingController(text: u.telefonoNegocio ?? '');
+  }
+
+  // El perfil puede estar abierto dos veces (pestaña y botón de arriba); si se
+  // guardó en el otro, aquí se vuelven a poner los datos nuevos.
+  DateTime? _visto;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final u = AppScope.of(context).yo;
+    if (u.actualizadoEn == _visto) return;
+    _visto = u.actualizadoEn;
+    _nombre.text = u.nombre;
+    _correo.text = u.correo;
+    _negocio.text = u.nombreNegocio ?? '';
+    _telefono.text = u.telefonoNegocio ?? '';
   }
 
   @override
@@ -118,11 +135,11 @@ class _ContenidoPerfilState extends State<_ContenidoPerfil> {
         title: const Text('Eliminar mi cuenta'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text(
-              'Tu cuenta se desactiva y ya no podrás entrar. Las fiestas, '
-              'boletos y solicitudes que ya existen se conservan como '
-              'historial para las otras personas (por ejemplo, los boletos '
-              'que vendiste o las cotizaciones que mandaste), pero ya no se '
-              'muestran tus datos de contacto.'),
+              'Tu cuenta se cierra y ya no podrás entrar. Se borran tu nombre, '
+              'correo y datos de negocio, se desactivan tus servicios y se '
+              'cancelan tus solicitudes abiertas. Las fiestas, boletos y '
+              'cotizaciones que ya existen se conservan como historial, pero '
+              'sin tus datos.'),
           const SizedBox(height: 12),
           TextField(
             controller: clave,

@@ -73,14 +73,9 @@ class _FormularioPartyState extends State<FormularioParty> {
   }
 
   Future<void> _elegirFecha() async {
-    final hoy = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _dia ?? hoy,
-      firstDate: DateTime(hoy.year, hoy.month, hoy.day),
-      lastDate: DateTime(hoy.year + 2),
-    );
-    if (d != null) {
+    final d = await elegirDia(
+        context, _dia, AppScope.leer(context).reloj());
+    if (d != null && mounted) {
       setState(() {
         _dia = d;
         _fecha.text = fecha(d);
@@ -94,7 +89,7 @@ class _FormularioPartyState extends State<FormularioParty> {
       initialTime: (esInicio ? _horaInicio : _horaFin) ??
           TimeOfDay(hour: esInicio ? 20 : 23, minute: 0),
     );
-    if (h == null) return;
+    if (h == null || !mounted) return;
     setState(() {
       final texto =
           '${h.hour.toString().padLeft(2, '0')}:${h.minute.toString().padLeft(2, '0')}';

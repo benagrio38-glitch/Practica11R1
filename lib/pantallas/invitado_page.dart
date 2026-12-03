@@ -61,13 +61,10 @@ class _ExplorarFiestasState extends State<ExplorarFiestas> {
   }
 
   Future<void> _elegirDesde() async {
-    final hoy = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _desde ?? hoy,
-      firstDate: DateTime(hoy.year, hoy.month, hoy.day),
-      lastDate: DateTime(hoy.year + 2),
-    );
+    final d = await elegirDia(
+        context, _desde, AppScope.leer(context).reloj());
+    // Si cierra el calendario sin elegir se queda el filtro que tenía.
+    if (d == null || !mounted) return;
     setState(() => _desde = d);
   }
 
@@ -192,6 +189,7 @@ class DetalleFiestaPublica extends StatelessWidget {
     final p = app.party(partyId)!;
     final tengo = app.boletos.tieneBoleto(app.yo, p);
     final disponibles = app.boletos.disponibles(p);
+    final aLaVenta = p.aLaVenta(app.reloj());
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -225,12 +223,16 @@ class DetalleFiestaPublica extends StatelessWidget {
               style: tema.textTheme.bodySmall),
           const SizedBox(height: 20),
           FilledButton.icon(
-            onPressed: disponibles > 0
+            onPressed: aLaVenta && disponibles > 0
                 ? () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => CompraBoletosPage(partyId: p.idParty)))
                 : null,
             icon: const Icon(Icons.shopping_cart),
-            label: Text(disponibles > 0 ? 'Comprar boletos' : 'Boletos agotados'),
+            label: Text(!aLaVenta
+                ? 'Venta cerrada'
+                : disponibles > 0
+                    ? 'Comprar boletos'
+                    : 'Boletos agotados'),
           ),
         ],
       ),
@@ -383,7 +385,10 @@ class _CompraBoletosPageState extends State<CompraBoletosPage> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: disponibles > 0 ? () => _comprar(p) : null,
+                  onPressed: p.aLaVenta(app.reloj()) &&
+                          disponibles >= _asistentes.length
+                      ? () => _comprar(p)
+                      : null,
                   icon: const Icon(Icons.lock),
                   label: Text('Pagar ${dinero(total)}'),
                 ),
@@ -423,19 +428,28 @@ class MisBoletos extends StatelessWidget {
           Builder(builder: (context) {
             final p = app.party(c.partyId)!;
             final boletos = app.boletos.boletosDeCompra(c);
+            final activos = boletos
+                .where((b) => b.estado != EstadoBoleto.cancelado)
+                .length;
+            final devuelto = app.boletos.reembolsadoDe(c);
             return Card(
               clipBehavior: Clip.antiAlias,
               child: ExpansionTile(
                 leading: const CircleAvatar(
                     child: Icon(Icons.confirmation_number)),
                 title: Text(p.nombre),
-                subtitle: Text('${boletos.length} boleto(s) · '
-                    '${dinero(c.total)} · ${horario(p.fechaHoraInicio, p.fechaHoraFin)}'),
-                trailing: p.estado == EstadoParty.cancelada
-                    ? const ChipEstado('Reembolsada', tono: Tono.mal)
-                    : ChipEstado(
-                        c.estado == EstadoCompra.pagada ? 'Pagada' : 'Pendiente',
-                        tono: Tono.bien),
+                subtitle: Text('$activos de ${boletos.length} boleto(s) activos · '
+                    '${dinero(c.total)}'
+                    '${devuelto.esPositivo ? ' (reembolsado ${dinero(devuelto)})' : ''}'
+                    '\n${horario(p.fechaHoraInicio, p.fechaHoraFin)}'),
+                trailing: switch (c.estado) {
+                  EstadoCompra.cancelada =>
+                    const ChipEstado('Reembolsada', tono: Tono.mal),
+                  EstadoCompra.pagada =>
+                    const ChipEstado('Pagada', tono: Tono.bien),
+                  EstadoCompra.pendiente =>
+                    const ChipEstado('Pendiente', tono: Tono.aviso),
+                },
                 children: [
                   for (final b in boletos)
                     ListTile(

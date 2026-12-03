@@ -75,8 +75,9 @@ class ResumenOrganizador extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final mis = app.fiestas.delOrganizador(app.yo);
-    final activas =
-        mis.where((p) => p.estado != EstadoParty.cancelada).toList();
+    final activas = mis
+        .where((p) => p.sePuedeEditar && p.fechaHoraFin.isAfter(app.reloj()))
+        .toList();
     final vendidos =
         activas.fold<int>(0, (s, p) => s + app.boletos.vendidos(p));
     final esperados =

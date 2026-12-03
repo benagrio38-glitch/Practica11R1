@@ -128,6 +128,60 @@ class DetalleSolicitudPage extends StatelessWidget {
     resultado(context, app.hacer(() => hacer(app)), exito: exito);
   }
 
+  /// El proveedor acepta a precio de lista. Si cobra por hora o por persona
+  /// se le pide cuántas para calcular el total.
+  Future<void> _aceptarProveedor(
+      BuildContext context, Solicitud s, Servicio serv, Party p) async {
+    final porEvento = serv.unidadPrecio == UnidadPrecio.porEvento;
+    final porHora = serv.unidadPrecio == UnidadPrecio.porHora;
+    final horas =
+        (p.fechaHoraFin.difference(p.fechaHoraInicio).inMinutes / 60).ceil();
+    var texto = porEvento ? '1' : '${porHora ? horas : p.invitadosEsperados}';
+    final llave = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Aceptar solicitud'),
+        content: Form(
+          key: llave,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Aceptas ${serv.nombre} a tu precio de lista: '
+                '${dinero(serv.precio)} ${serv.unidadPrecio.nombre}. El '
+                'organizador todavía tiene que confirmarlo.'),
+            if (!porEvento) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: texto,
+                keyboardType: TextInputType.number,
+                onChanged: (v) => texto = v,
+                decoration: campo(porHora ? 'Horas' : 'Personas',
+                    porHora ? Icons.schedule : Icons.groups),
+                validator: validarEntero,
+              ),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(c).pop(false),
+              child: const Text('Regresar')),
+          FilledButton(
+              onPressed: () {
+                if (llave.currentState!.validate()) Navigator.of(c).pop(true);
+              },
+              child: const Text('Aceptar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final app = AppScope.leer(context);
+    resultado(
+        context,
+        app.hacer(() => app.solicitudes.aceptarComoProveedor(app.yo, s,
+            cantidad: int.parse(texto))),
+        exito: 'Solicitud aceptada; falta que el organizador confirme');
+  }
+
   Future<void> _rechazarProveedor(BuildContext context, Solicitud s) async {
     final motivo = TextEditingController();
     final ok = await showDialog<bool>(
@@ -226,6 +280,14 @@ class DetalleSolicitudPage extends StatelessWidget {
               ),
           const SizedBox(height: 16),
           // ----- Acciones del proveedor -----
+          if (soyProveedor && s.estado == EstadoSolicitud.pendiente) ...[
+            FilledButton.icon(
+              onPressed: () => _aceptarProveedor(context, s, serv, p),
+              icon: const Icon(Icons.check),
+              label: const Text('Aceptar a precio de lista'),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (soyProveedor && s.estado.abierta) ...[
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(

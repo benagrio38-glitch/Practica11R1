@@ -80,7 +80,7 @@ class PresupuestoPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Presupuesto')),
-      floatingActionButton: p.sePuedeEditar
+      floatingActionButton: p.estado != EstadoParty.cancelada
           ? FloatingActionButton.extended(
               onPressed: () => _agregarGasto(context, p),
               icon: const Icon(Icons.add),

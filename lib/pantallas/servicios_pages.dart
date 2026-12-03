@@ -64,6 +64,7 @@ class _CatalogoServiciosState extends State<CatalogoServicios> {
         const SizedBox(height: 8),
         DropdownButtonFormField<int?>(
           initialValue: _maxPesos,
+          isExpanded: true,
           decoration: campo('Precio máximo', Icons.attach_money),
           items: const [
             DropdownMenuItem(value: null, child: Text('Cualquier precio')),
@@ -127,12 +128,13 @@ class TarjetaServicio extends StatelessWidget {
                   Text(s.descripcion, maxLines: 2, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
                   Row(children: [
-                    Text('${dinero(s.precio)} ${s.unidadPrecio.nombre}',
-                        style: TextStyle(
-                            color: tema.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16)),
-                    const Spacer(),
+                    Expanded(
+                      child: Text('${dinero(s.precio)} ${s.unidadPrecio.nombre}',
+                          style: TextStyle(
+                              color: tema.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16)),
+                    ),
                     if (!s.disponible)
                       const ChipEstado('No disponible', tono: Tono.mal)
                     else if (!s.activo)
@@ -243,14 +245,9 @@ class _SolicitarServicioPageState extends State<SolicitarServicioPage> {
   }
 
   Future<void> _elegirFecha() async {
-    final hoy = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _fecha ?? hoy,
-      firstDate: DateTime(hoy.year, hoy.month, hoy.day),
-      lastDate: DateTime(hoy.year + 2),
-    );
-    if (d == null) return;
+    final d = await elegirDia(
+        context, _fecha, AppScope.leer(context).reloj());
+    if (d == null || !mounted) return;
     setState(() {
       final h = _fecha ?? DateTime(d.year, d.month, d.day, 20);
       _fecha = DateTime(d.year, d.month, d.day, h.hour, h.minute);
@@ -275,8 +272,10 @@ class _SolicitarServicioPageState extends State<SolicitarServicioPage> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = app.servicio(widget.servicioId)!;
-    final mis =
-        app.fiestas.delOrganizador(app.yo).where((p) => p.sePuedeEditar).toList();
+    final mis = app.fiestas
+        .delOrganizador(app.yo)
+        .where((p) => p.sePuedeEditar && !p.yaEmpezo(app.reloj()))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Solicitar servicio')),
@@ -285,7 +284,7 @@ class _SolicitarServicioPageState extends State<SolicitarServicioPage> {
             ? const EstadoVacio(
                 icono: Icons.celebration_outlined,
                 titulo: 'Primero crea una fiesta',
-                mensaje: 'Necesitas una fiesta para pedir servicios.')
+                mensaje: 'Necesitas una fiesta próxima para pedir servicios.')
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Form(
@@ -304,6 +303,7 @@ class _SolicitarServicioPageState extends State<SolicitarServicioPage> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<Party>(
                         initialValue: _party,
+                        isExpanded: true,
                         decoration: campo('¿Para qué fiesta?', Icons.celebration),
                         items: [
                           for (final p in mis)

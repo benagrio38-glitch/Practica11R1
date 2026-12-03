@@ -38,10 +38,10 @@ Usuarios de prueba (contraseña de todos: `123456`):
 | 3 | Dashboards por rol | Organizador: boletos vendidos vs. invitados esperados, gastos vs. presupuesto, solicitudes abiertas, ingresos y cotizaciones por responder. Invitado: fiestas disponibles, búsqueda y sus boletos. Proveedor: solicitudes nuevas, cotizaciones sin respuesta, servicios publicados y cotizaciones aceptadas |
 | 4 | Fiestas | Mis fiestas con filtros por estado y fecha, formulario para crear y **editar**, detalle con publicar, editar y **cancelar** (con política de reembolso), lista pública con búsqueda por nombre/lugar, fecha y precio, y detalle público |
 | 5 | Boletos | Compra con **un boleto por asistente**, total antes de confirmar y pago simulado; Mis boletos; **detalle del boleto con QR único**; boletos vendidos para el organizador; **control de acceso** por código (no deja entrar dos veces) |
-| 6 | Servicios | Catálogo con búsqueda y filtros por tipo y precio, **detalle de servicio**, formulario para publicar y editar, Mis servicios con **desactivar (baja lógica)** |
-| 7 | Solicitudes y cotizaciones | Solicitar servicio (fiesta, fecha requerida y mensaje), **Mis solicitudes**, bandeja del proveedor, **cotizar con precio y comentarios** (con historial de versiones), y el organizador acepta o rechaza la cotización. Estados: pendiente, cotizada, aceptada, rechazada y cancelada |
+| 6 | Servicios | Catálogo con búsqueda y filtros por tipo y precio, **detalle de servicio**, formulario para publicar y editar **con imagen a elegir**, Mis servicios con **desactivar (baja lógica)** |
+| 7 | Solicitudes y cotizaciones | Solicitar servicio (fiesta, fecha requerida y mensaje), **Mis solicitudes**, bandeja del proveedor, **aceptar a precio de lista** (si cobra por hora o por persona se calcula el total), **cotizar con precio y comentarios** (con historial de versiones), y el organizador acepta o rechaza la cotización. Estados: pendiente, cotizada, aceptada, rechazada y cancelada |
 | 8 | Presupuesto | Resumen por fiesta: presupuesto, servicios aceptados, otros gastos, recaudado y balance; se pueden registrar otros gastos |
-| 9 | Perfil | Editar nombre y correo, datos del negocio del proveedor, cambiar contraseña, cerrar sesión y **pedir la eliminación de la cuenta** con confirmación |
+| 9 | Perfil | Editar nombre y correo, datos del negocio del proveedor, cambiar contraseña, cerrar sesión y **pedir la eliminación de la cuenta** con confirmación; al eliminarla se borran los datos personales y se desactivan sus servicios |
 
 No hice en esta versión lo que el documento marca como opcional o fase 2: reportes exportables, notificaciones, reseñas y chat. El control de acceso valida el código del boleto escrito a mano; leerlo con la cámara sería el siguiente paso.
 
@@ -62,14 +62,14 @@ El modelo está en `lib/modelos.dart` y las operaciones se movieron a servicios 
 | Party sin estado ni organizador | `organizadorId`, estados (borrador, publicada, cancelada, finalizada), descripción y edad mínima |
 | Boleto sin relaciones ni datos de compra | `partyId`, `compraId`, `compradorId`, `precioUnitario`, `fechaCompra`, `estado` y `codigoAcceso` único |
 | Cantidad y asistente incompatibles | Un registro de `Boleto` por asistente |
-| Compra y pago no modelados | Entidades `Compra` y `Pago`. El pago solo guarda la terminación de la tarjeta |
+| Compra y pago no modelados | Entidades `Compra` y `Pago`. El pago solo guarda la terminación de la tarjeta y lo que se ha reembolsado |
 | Tipo y disponibilidad del servicio | `TipoServicio` (salón, alberca, DJ, banquete, decoración), `UnidadPrecio` (por evento, hora o persona), `zona`, `disponible`, `activo` y `aprobado` |
 | Métodos de edición dentro de entidades | `agregarServicio`, `comprarBoleto`, `iniciarSesion`, etc. ahora están en `ServicioCuentas`, `ServicioFiestas`, `ServicioBoletos`, `ServicioCatalogo`, `ServicioSolicitudes` y `ServicioPresupuesto` |
 | Solicitud con estado libre | `EstadoSolicitud` controlado, mensaje, fecha requerida, fecha de creación y relación con fiesta, servicio, organizador y proveedor |
 | Versiones de cotización | Lista de `Cotizacion` con versión, precio, comentarios, vigencia y respuesta |
 | Presupuesto sin desglose | Entidad `Gasto`; al aceptar una cotización se registra como gasto |
 
-Reglas de seguridad y consistencia: el organizador solo edita sus fiestas, no se vende más que el aforo, no se cambia el precio cuando ya hay ventas, cada boleto tiene un código único que no se reutiliza, los datos de los asistentes solo los ve el organizador, el boleto se cancela hasta 48 horas antes y, si se cancela la fiesta, se reembolsa el 100%.
+Reglas de seguridad y consistencia: el organizador solo edita sus fiestas, no se vende más que el aforo, no se cambia el precio cuando ya hay ventas, cada boleto tiene un código único que no se reutiliza, los datos de los asistentes solo los ve el organizador, el boleto se cancela hasta 48 horas antes y, si se cancela la fiesta, se reembolsa el 100%. Cuando la fiesta empieza se cierra la venta y cuando termina pasa sola a finalizada.
 
 ## 5. Manejo de estado
 
@@ -84,7 +84,7 @@ flutter test
 flutter run
 ```
 
-Paquetes nuevos: `crypto` (hash de contraseñas) y `qr_flutter` (QR del boleto).
+Paquetes nuevos: `crypto` (hash de contraseñas), `qr_flutter` (QR del boleto) y `flutter_localizations` (calendario en español).
 
 Las capturas se generan con `flutter test tool/capturas_test.dart --update-goldens` y se copian de `tool/capturas/` a `screenshots/`.
 
@@ -138,6 +138,6 @@ Las capturas se generan con `flutter test tool/capturas_test.dart --update-golde
 
 ## 9. Pruebas automáticas
 
-24 pruebas: 3 del splash y login, 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas.
+177 pruebas: 3 del splash y login, 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
 
 ![flutter test](screenshots/17-flutter-test.png)

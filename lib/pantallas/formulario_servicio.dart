@@ -24,6 +24,9 @@ class _FormularioServicioState extends State<FormularioServicio> {
   TipoServicio _tipo = TipoServicio.salon;
   UnidadPrecio _unidad = UnidadPrecio.porEvento;
   bool _disponible = true;
+  String? _imagen; // null = la imagen del tipo
+
+  String get _imagenActual => _imagen ?? _tipo.imagen;
 
   bool get _editando => widget.servicio != null;
 
@@ -39,6 +42,7 @@ class _FormularioServicioState extends State<FormularioServicio> {
     _tipo = s.tipo;
     _unidad = s.unidadPrecio;
     _disponible = s.disponible;
+    if (s.imagen != s.tipo.imagen) _imagen = s.imagen;
   }
 
   @override
@@ -60,6 +64,7 @@ class _FormularioServicioState extends State<FormularioServicio> {
       descripcion: _descripcion.text,
       zona: _zona.text,
       disponible: _disponible,
+      imagen: _imagenActual,
     );
     final app = AppScope.leer(context);
     final error = app.hacer(() {
@@ -119,6 +124,7 @@ class _FormularioServicioState extends State<FormularioServicio> {
                   Expanded(
                     child: DropdownButtonFormField<UnidadPrecio>(
                       initialValue: _unidad,
+                      isExpanded: true,
                       decoration: campo('Cobro', Icons.straighten),
                       items: [
                         for (final u in UnidadPrecio.values)
@@ -149,9 +155,46 @@ class _FormularioServicioState extends State<FormularioServicio> {
                   title: const Text('Disponible para nuevas solicitudes'),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                    'La imagen se asigna según el tipo. Los servicios pasan por '
-                    'revisión antes de mostrarse en el catálogo.',
+                const TituloSeccion('Imagen del servicio'),
+                Imagen(_imagenActual, alto: 150),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 64,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final ruta in imagenesServicio)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Semantics(
+                            button: true,
+                            selected: ruta == _imagenActual,
+                            label: 'Imagen ${imagenesServicio.indexOf(ruta) + 1}',
+                            child: InkWell(
+                              key: ValueKey(ruta),
+                              onTap: () => setState(() => _imagen = ruta),
+                              child: Container(
+                                width: 88,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    width: 2,
+                                    color: ruta == _imagenActual
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Colors.transparent,
+                                  ),
+                                ),
+                                child: Imagen(ruta, alto: 56),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('El servicio se publica en el catálogo al guardarlo.',
                     style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 20),
                 FilledButton.icon(

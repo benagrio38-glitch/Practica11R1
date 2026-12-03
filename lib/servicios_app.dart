@@ -130,9 +130,41 @@ class ServicioCuentas {
     if (!_seg.coincide(clave, u.salt, u.passwordHash)) {
       throw const ErrorRegla('La contraseña no es correcta');
     }
+    final ahora = _reloj();
+    final proximas = _repo.parties
+        .where((p) =>
+            p.organizadorId == u.idUsuario &&
+            p.sePuedeEditar &&
+            p.fechaHoraFin.isAfter(ahora))
+        .toList();
+    bool conBoletos(Party p) => _repo.boletos.any((b) =>
+        b.partyId == p.idParty && b.estado != EstadoBoleto.cancelado);
+    if (proximas.any(conBoletos)) {
+      throw const ErrorRegla('Tienes fiestas con boletos vendidos; cancélalas '
+          'antes para que se reembolsen');
+    }
+    for (final p in proximas) {
+      p.estado = EstadoParty.cancelada;
+    }
+    for (final s in _repo.servicios) {
+      if (s.proveedorId == u.idUsuario) s.activo = false;
+    }
+    for (final s in _repo.solicitudes) {
+      if (!s.estado.abierta) continue;
+      if (s.organizadorId == u.idUsuario || s.proveedorId == u.idUsuario) {
+        s.estado = EstadoSolicitud.cancelada;
+      }
+    }
+    _repo.codigosRecuperacion.remove(u.correo);
+    // Se borran los datos personales; el historial queda sin nombre.
     u
       ..estado = EstadoCuenta.eliminacionSolicitada
-      ..actualizadoEn = _reloj();
+      ..nombre = 'Cuenta eliminada'
+      ..correo = 'eliminada-${u.idUsuario}'
+      ..passwordHash = ''
+      ..nombreNegocio = null
+      ..telefonoNegocio = null
+      ..actualizadoEn = ahora;
   }
 }
 
@@ -170,7 +202,21 @@ class ServicioFiestas {
   final Repositorio _repo;
   final Reloj _reloj;
 
-  void _validar(DatosParty d) {
+  /// Las fiestas publicadas que ya terminaron pasan a finalizadas.
+  void finalizarVencidas() {
+    final ahora = _reloj();
+    for (final p in _repo.parties) {
+      if (p.estado == EstadoParty.publicada && !p.fechaHoraFin.isAfter(ahora)) {
+        p.estado = EstadoParty.finalizada;
+      }
+    }
+  }
+
+  void _validar(DatosParty d, {DateTime? inicioActual}) {
+    // Al editar se permite dejar la misma fecha aunque ya haya pasado.
+    if (d.inicio != inicioActual && !d.inicio.isAfter(_reloj())) {
+      throw const ErrorRegla('La fecha y hora de inicio ya pasaron');
+    }
     if (!d.fin.isAfter(d.inicio)) {
       throw const ErrorRegla('La hora de fin debe ser después del inicio');
     }
@@ -217,7 +263,7 @@ class ServicioFiestas {
     if (!p.sePuedeEditar) {
       throw const ErrorRegla('Una fiesta cancelada o finalizada no se edita');
     }
-    _validar(d);
+    _validar(d, inicioActual: p.fechaHoraInicio);
     if (d.aforoMaximo < boletosValidos) {
       throw ErrorRegla(
           'Ya vendiste $boletosValidos boletos; el aforo no puede ser menor');
@@ -257,14 +303,17 @@ class ServicioFiestas {
     if (!p.sePuedeCancelar) {
       throw const ErrorRegla('Esta fiesta ya no se puede cancelar');
     }
+    if (p.estado == EstadoParty.publicada && p.yaEmpezo(_reloj())) {
+      throw const ErrorRegla('La fiesta ya empezó, no se puede cancelar');
+    }
     p.estado = EstadoParty.cancelada;
     for (final b in _repo.boletos.where((b) => b.partyId == p.idParty)) {
-      if (b.estado == EstadoBoleto.valido) b.estado = EstadoBoleto.cancelado;
+      b.estado = EstadoBoleto.cancelado;
     }
     for (final c in _repo.compras.where((c) => c.partyId == p.idParty)) {
       c.estado = EstadoCompra.cancelada;
       for (final pago in _repo.pagos.where((x) => x.compraId == c.idCompra)) {
-        pago.estado = EstadoPago.reembolsado;
+        pago.reembolsar(pago.monto - pago.reembolsado);
       }
     }
     for (final s in _repo.solicitudes.where((s) => s.partyId == p.idParty)) {
@@ -272,16 +321,18 @@ class ServicioFiestas {
     }
   }
 
-  List<Party> delOrganizador(Usuario u) =>
-      _repo.parties.where((p) => p.organizadorId == u.idUsuario).toList()
-        ..sort((a, b) => a.fechaHoraInicio.compareTo(b.fechaHoraInicio));
+  List<Party> delOrganizador(Usuario u) {
+    finalizarVencidas();
+    return _repo.parties.where((p) => p.organizadorId == u.idUsuario).toList()
+      ..sort((a, b) => a.fechaHoraInicio.compareTo(b.fechaHoraInicio));
+  }
 
   /// Fiestas públicas: publicadas y que todavía no empiezan.
   List<Party> publicas({String texto = '', DateTime? desde, Dinero? maxPrecio}) {
     final t = texto.trim().toLowerCase();
     return _repo.parties.where((p) {
       if (p.estado != EstadoParty.publicada) return false;
-      if (p.fechaHoraInicio.isBefore(_reloj())) return false;
+      if (p.yaEmpezo(_reloj())) return false;
       if (t.isNotEmpty &&
           !p.nombre.toLowerCase().contains(t) &&
           !p.lugar.publico.toLowerCase().contains(t)) {
@@ -326,7 +377,7 @@ class ServicioBoletos {
     if (comprador.rol != Rol.invitado) {
       throw const ErrorRegla('Solo los invitados compran boletos');
     }
-    if (!p.vendeBoletos) {
+    if (!p.aLaVenta(_reloj())) {
       throw const ErrorRegla('Esta fiesta no está a la venta');
     }
     final nombres = asistentes.map((a) => a.trim()).toList();
@@ -412,7 +463,20 @@ class ServicioBoletos {
           'Solo se cancela hasta 48 horas antes de la fiesta');
     }
     b.estado = EstadoBoleto.cancelado;
+    final compra = _repo.compra(b.compraId)!;
+    for (final pago in _repo.pagos.where((x) => x.compraId == b.compraId)) {
+      pago.reembolsar(b.precioUnitario);
+    }
+    if (boletosDeCompra(compra)
+        .every((x) => x.estado == EstadoBoleto.cancelado)) {
+      compra.estado = EstadoCompra.cancelada;
+    }
   }
+
+  /// Lo que se le ha devuelto al comprador de una compra.
+  Dinero reembolsadoDe(Compra c) => _repo.pagos
+      .where((x) => x.compraId == c.idCompra)
+      .fold(Dinero.cero, (s, x) => s + x.reembolsado);
 
   /// Boletos vendidos de una fiesta: solo los ve su organizador.
   List<Boleto> vendidosDe(Usuario u, Party p) {
@@ -426,6 +490,9 @@ class ServicioBoletos {
   Boleto validarEntrada(Usuario u, Party p, String codigo) {
     if (p.organizadorId != u.idUsuario) {
       throw const ErrorRegla('Solo el organizador valida la entrada');
+    }
+    if (!p.vendeBoletos || !p.fechaHoraFin.isAfter(_reloj())) {
+      throw const ErrorRegla('Solo se valida la entrada de una fiesta vigente');
     }
     final c = codigo.trim().toUpperCase();
     for (final b in _repo.boletos) {
@@ -458,6 +525,7 @@ class DatosServicio {
     required this.descripcion,
     required this.zona,
     required this.disponible,
+    this.imagen,
   });
 
   final String nombre;
@@ -467,6 +535,7 @@ class DatosServicio {
   final String descripcion;
   final String zona;
   final bool disponible;
+  final String? imagen; // si es null se usa la del tipo
 }
 
 class ServicioCatalogo {
@@ -506,7 +575,7 @@ class ServicioCatalogo {
       precio: d.precio,
       unidadPrecio: d.unidad,
       descripcion: d.descripcion.trim(),
-      imagen: d.tipo.imagen,
+      imagen: d.imagen ?? d.tipo.imagen,
       zona: d.zona.trim(),
       disponible: d.disponible,
       // Moderación: en la demo se aprueba al momento; con servidor quedaría
@@ -528,6 +597,7 @@ class ServicioCatalogo {
       ..unidadPrecio = d.unidad
       ..descripcion = d.descripcion.trim()
       ..zona = d.zona.trim()
+      ..imagen = d.imagen ?? d.tipo.imagen
       ..disponible = d.disponible;
   }
 
@@ -554,8 +624,12 @@ class ServicioSolicitudes {
     if (p.organizadorId != org.idUsuario) {
       throw const ErrorRegla('Solo puedes pedir servicios para tus fiestas');
     }
-    if (!p.sePuedeEditar) {
+    final ahora = _reloj();
+    if (!p.sePuedeEditar || p.yaEmpezo(ahora)) {
       throw const ErrorRegla('Esa fiesta ya no acepta servicios');
+    }
+    if (!fechaRequerida.isAfter(ahora)) {
+      throw const ErrorRegla('La fecha requerida ya pasó');
     }
     if (!s.visibleEnCatalogo || !s.disponible) {
       throw const ErrorRegla('Ese servicio no está disponible');
@@ -604,6 +678,33 @@ class ServicioSolicitudes {
     }
   }
 
+  void _fiestaVigente(Solicitud s) {
+    final p = _repo.party(s.partyId)!;
+    if (!p.sePuedeEditar || p.yaEmpezo(_reloj())) {
+      throw const ErrorRegla('La fecha de esa fiesta ya pasó');
+    }
+  }
+
+  /// El proveedor acepta la solicitud a su precio de lista. [cantidad] son
+  /// las horas o personas cuando el servicio se cobra así. Queda en espera de
+  /// que el organizador la confirme.
+  void aceptarComoProveedor(Usuario prov, Solicitud s, {int cantidad = 1}) {
+    _esProveedor(prov, s);
+    if (s.estado != EstadoSolicitud.pendiente) {
+      throw const ErrorRegla('Solo se acepta una solicitud pendiente');
+    }
+    if (cantidad < 1) throw const ErrorRegla('La cantidad debe ser 1 o más');
+    final serv = _repo.servicio(s.servicioId)!;
+    final detalle = switch (serv.unidadPrecio) {
+      UnidadPrecio.porEvento => '',
+      UnidadPrecio.porHora => ' ($cantidad h × ${serv.precio.texto})',
+      UnidadPrecio.porPersona => ' ($cantidad personas × ${serv.precio.texto})',
+    };
+    final n = serv.unidadPrecio == UnidadPrecio.porEvento ? 1 : cantidad;
+    cotizar(prov, s, serv.precio.por(n),
+        'Solicitud aceptada al precio de lista$detalle.');
+  }
+
   /// El proveedor manda (o actualiza) su cotización. Cada cambio guarda una
   /// versión nueva; las anteriores quedan en el historial.
   void cotizar(Usuario prov, Solicitud s, Dinero precio, String comentarios,
@@ -612,6 +713,7 @@ class ServicioSolicitudes {
     if (!s.estado.abierta) {
       throw const ErrorRegla('La solicitud ya está cerrada');
     }
+    _fiestaVigente(s);
     if (!precio.esPositivo) throw const ErrorRegla('El precio debe ser mayor a 0');
     final ahora = _reloj();
     s.cotizaciones.add(Cotizacion(
@@ -645,6 +747,7 @@ class ServicioSolicitudes {
     if (_reloj().isAfter(c.vigenciaHasta)) {
       throw const ErrorRegla('La cotización ya venció; pide una nueva');
     }
+    _fiestaVigente(s);
     c.respuesta = RespuestaCotizacion.aceptada;
     s.estado = EstadoSolicitud.aceptada;
     final serv = _repo.servicio(s.servicioId)!;
@@ -727,6 +830,10 @@ class ServicioPresupuesto {
     if (p.organizadorId != u.idUsuario) {
       throw const ErrorRegla('Solo el organizador registra gastos');
     }
+    if (p.estado == EstadoParty.cancelada) {
+      throw const ErrorRegla('La fiesta está cancelada');
+    }
+    if (concepto.trim().isEmpty) throw const ErrorRegla('Escribe el concepto');
     if (!monto.esPositivo) throw const ErrorRegla('El monto debe ser mayor a 0');
     _repo.gastos.add(Gasto(
       idGasto: _repo.nuevoId(),

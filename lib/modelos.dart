@@ -196,6 +196,11 @@ class Party {
       estado == EstadoParty.borrador || estado == EstadoParty.publicada;
   bool get vendeBoletos => estado == EstadoParty.publicada;
 
+  bool yaEmpezo(DateTime ahora) => !fechaHoraInicio.isAfter(ahora);
+
+  /// Se puede comprar mientras esté publicada y todavía no empiece.
+  bool aLaVenta(DateTime ahora) => vendeBoletos && !yaEmpezo(ahora);
+
   /// Política de cancelación de boletos: hasta 48 horas antes del inicio.
   bool permiteCancelarBoleto(DateTime ahora) =>
       vendeBoletos &&
@@ -207,7 +212,7 @@ class Party {
 // ---------------------------------------------------------------------------
 enum EstadoCompra { pendiente, pagada, cancelada }
 
-enum EstadoPago { aprobado, rechazado, reembolsado }
+enum EstadoPago { aprobado, rechazado, reembolsoParcial, reembolsado }
 
 enum EstadoBoleto { valido, usado, cancelado }
 
@@ -257,6 +262,15 @@ class Pago {
   final String referencia;
   final DateTime fecha;
   EstadoPago estado;
+  // Lo que ya se le devolvió al comprador de este pago.
+  Dinero reembolsado = Dinero.cero;
+
+  void reembolsar(Dinero cantidad) {
+    reembolsado += cantidad;
+    estado = reembolsado.compareTo(monto) >= 0
+        ? EstadoPago.reembolsado
+        : EstadoPago.reembolsoParcial;
+  }
 }
 
 class Boleto {
@@ -307,6 +321,20 @@ extension TipoServicioTexto on TipoServicio {
         TipoServicio.decoracion => 'assets/images/party.jpg',
       };
 }
+
+/// Imágenes que el proveedor puede elegir para su servicio.
+const imagenesServicio = [
+  'assets/images/salon_luna.jpg',
+  'assets/images/salon_terraza.jpg',
+  'assets/images/quinta_pinos.jpg',
+  'assets/images/alberca_oasis.jpg',
+  'assets/images/alberca_sol.jpg',
+  'assets/images/terraza_splash.jpg',
+  'assets/images/dj_kora.jpg',
+  'assets/images/dj_nova.jpg',
+  'assets/images/dj_chuy.jpg',
+  'assets/images/party.jpg',
+];
 
 enum UnidadPrecio { porEvento, porHora, porPersona }
 

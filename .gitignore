@@ -49,3 +49,9 @@ app.*.map.json
 
 # Salida de tool/capturas_test.dart (se copia a screenshots/)
 /tool/capturas/
+
+# Archivos locales de firma y secretos
+key.properties
+*.jks
+*.keystore
+.env

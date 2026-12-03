@@ -128,7 +128,8 @@ class DetalleFiestaPage extends StatelessWidget {
               icon: const Icon(Icons.savings),
               label: const Text('Presupuesto'),
             ),
-            if (p.sePuedeCancelar)
+            if (p.sePuedeCancelar &&
+                (!p.vendeBoletos || !p.yaEmpezo(app.reloj())))
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                     foregroundColor: tema.colorScheme.error),
