@@ -1,8 +1,9 @@
 import 'modelos.dart';
 import 'seguridad.dart';
 
-// Repositorio en memoria: guarda las listas de entidades. Los datos se
-// reinician al cerrar la app (no hay servidor ni base de datos todavía).
+// Repositorio: guarda las listas de entidades mientras la app está abierta.
+// En el celular estas listas se cargan y se guardan en la base de datos
+// SQLite (base_datos.dart), así que los datos ya no se pierden al cerrarla.
 class Repositorio {
   final List<Usuario> usuarios = [];
   final List<Party> parties = [];
@@ -18,6 +19,27 @@ class Repositorio {
 
   int _siguienteId = 100;
   int nuevoId() => _siguienteId++;
+
+  /// Después de cargar de la base: el siguiente id sigue después del mayor
+  /// que ya existe y se recuerdan los códigos de boleto ya usados.
+  void despuesDeCargar() {
+    final ids = [
+      for (final x in usuarios) x.idUsuario,
+      for (final x in parties) x.idParty,
+      for (final x in servicios) x.idServicio,
+      for (final x in compras) x.idCompra,
+      for (final x in pagos) x.idPago,
+      for (final x in boletos) x.idBoleto,
+      for (final x in solicitudes) x.idSolicitud,
+      for (final x in gastos) x.idGasto,
+    ];
+    for (final id in ids) {
+      if (id >= _siguienteId) _siguienteId = id + 1;
+    }
+    codigosUsados
+      ..clear()
+      ..addAll(boletos.map((b) => b.codigoAcceso));
+  }
 
   Usuario? usuario(int id) => _buscar(usuarios, (u) => u.idUsuario == id);
   Party? party(int id) => _buscar(parties, (p) => p.idParty == id);

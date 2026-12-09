@@ -1,11 +1,11 @@
 {
-    "name": "recuparty",
-    "short_name": "recuparty",
+    "name": "RecuParty R1",
+    "short_name": "RecuParty",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#E91E63",
+    "theme_color": "#E91E63",
+    "description": "App para organizar fiestas, vender boletos y contratar servicios.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

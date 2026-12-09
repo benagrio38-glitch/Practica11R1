@@ -9,7 +9,7 @@ Tarea 11: vistas completas de la aplicación (Flutter), actualizada con la revis
 
 ## 1. Descripción breve
 
-RecuParty R1 es una app para organizar fiestas. El nombre junta "recuperación 1" con "party". Sirve para crear una fiesta, venderle boletos y contratar salones, albercas, DJs y taquizas con proveedores. Los datos son de ejemplo y se guardan en memoria mientras la app está abierta; todavía no hay servidor ni base de datos.
+RecuParty R1 es una app para organizar fiestas. El nombre junta "recuperación 1" con "party". Sirve para crear una fiesta, venderle boletos y contratar salones, albercas, DJs y taquizas con proveedores. Los datos de ejemplo se cargan la primera vez y todo se guarda en una base de datos SQLite dentro del celular, así que no se pierde nada al cerrar la app.
 
 La app es solo para mayores de 18 años. Los precios, lugares y personas son inventados.
 
@@ -75,6 +75,8 @@ Reglas de seguridad y consistencia: el organizador solo edita sus fiestas, no se
 
 Usé `ChangeNotifier` con un `InheritedNotifier` (`AppState` y `AppScope` en `lib/estado.dart`), que ya trae Flutter. `AppState` reúne el repositorio en memoria (`lib/repositorio.dart`) y los servicios de aplicación. Cuando algo cambia avisa con `notifyListeners()` y las pantallas se redibujan solas; como está arriba de toda la app, la sesión y los datos no se pierden al navegar.
 
+**Base de datos.** Para guardar los datos usé SQLite con el paquete `sqflite` (`lib/base_datos.dart`). La base `recuparty.db` tiene 9 tablas, una por entidad del modelo: `usuarios`, `parties`, `servicios`, `compras`, `pagos`, `boletos`, `solicitudes`, `cotizaciones` y `gastos`, con sus llaves foráneas (por ejemplo `boletos.compra_id` → `compras.id_compra`). El dinero se guarda en centavos enteros, las fechas en formato ISO y la contraseña solo como hash con sal. Al abrir la app, si la base está vacía se guardan los datos de ejemplo y si ya tiene datos se cargan al repositorio; después, cada operación que sale bien (registrarse, comprar boletos, cotizar, etc.) se guarda en la base en una sola transacción. En Android, iOS y macOS se usa la base; en web la app sigue con los datos en memoria.
+
 ## 6. Cómo ejecutar la app
 
 ```
@@ -84,7 +86,7 @@ flutter test
 flutter run
 ```
 
-Paquetes nuevos: `crypto` (hash de contraseñas), `qr_flutter` (QR del boleto) y `flutter_localizations` (calendario en español).
+Paquetes nuevos: `crypto` (hash de contraseñas), `qr_flutter` (QR del boleto), `flutter_localizations` (calendario en español), `sqflite` y `path` (base de datos SQLite). Para las pruebas de la base en la computadora se usa `sqflite_common_ffi` (`test/base_datos_test.dart`).
 
 Las capturas se generan con `flutter test tool/capturas_test.dart --update-goldens` y se copian de `tool/capturas/` a `screenshots/`.
 
@@ -138,6 +140,6 @@ Las capturas se generan con `flutter test tool/capturas_test.dart --update-golde
 
 ## 9. Pruebas automáticas
 
-177 pruebas: 3 del splash y login, 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
+179 pruebas: 3 del splash y login, 2 de la base de datos (que guarde los datos de ejemplo y que lo que se hace siga ahí al volver a abrir la app), 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
 
 ![flutter test](screenshots/17-flutter-test.png)
