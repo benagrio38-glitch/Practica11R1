@@ -6,9 +6,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:recuparty/estado.dart';
+import 'package:recuparty/modelos.dart';
 import 'package:recuparty/pantallas/boletos_vendidos_page.dart';
 import 'package:recuparty/pantallas/detalle_fiesta_page.dart';
+import 'package:recuparty/pantallas/escaner_acceso_page.dart';
 import 'package:recuparty/pantallas/formulario_party.dart';
 import 'package:recuparty/pantallas/formulario_servicio.dart';
 import 'package:recuparty/pantallas/invitado_page.dart';
@@ -200,6 +203,49 @@ void main() {
         const _Diferido(_Pantalla.formServicio),
         como: prov);
   });
+
+  // Funcionalidad nueva: escáner de la entrada (con una cámara de mentira que
+  // enseña el QR del boleto, porque en la prueba no hay cámara).
+  Widget camaraDemo(BuildContext context, void Function(String) alLeer) {
+    final app = AppScope.leer(context);
+    final b = app.repo.boletos.firstWhere(
+        (b) => b.partyId == 1 && b.estado == EstadoBoleto.valido);
+    return ColoredBox(
+      color: const Color(0xFF263238),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+              color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            QrImageView(data: b.codigoAcceso, size: 120),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton(
+                  onPressed: () => alLeer(b.codigoAcceso),
+                  child: const Text('leer')),
+              TextButton(
+                  onPressed: () => alLeer('https://www.google.com'),
+                  child: const Text('otro')),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('41 escaner esperando', (t) => captura(t, '41-escaner-esperando',
+      EscanerAccesoPage(partyId: 1, camara: camaraDemo), como: org));
+  testWidgets('42 escaner entra', (t) => captura(t, '42-escaner-entra',
+          EscanerAccesoPage(partyId: 1, camara: camaraDemo), como: org,
+          antes: (t, app) async {
+        await tocar(t, find.text('leer'));
+      }));
+  testWidgets('43 escaner rechaza', (t) => captura(t, '43-escaner-rechaza',
+          EscanerAccesoPage(partyId: 1, camara: camaraDemo), como: org,
+          antes: (t, app) async {
+        await tocar(t, find.text('leer'));
+        await tocar(t, find.text('otro'));
+      }));
 }
 
 // Pantallas que necesitan un objeto del estado (fiesta, boleto, servicio).

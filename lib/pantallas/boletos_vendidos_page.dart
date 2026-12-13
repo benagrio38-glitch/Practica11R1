@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../estado.dart';
 import '../modelos.dart';
 import '../widgets_comunes.dart';
+import 'escaner_acceso_page.dart';
 
 // Boletos vendidos de una fiesta (solo los ve su organizador) y control de
 // acceso: se escribe o escanea el código del boleto y no deja entrar dos
@@ -78,6 +79,16 @@ class _BoletosVendidosPageState extends State<BoletosVendidosPage> {
               child: const Text('Validar'),
             ),
           ]),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const Key('abrir-escaner'),
+            onPressed: p.vendeBoletos
+                ? () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => EscanerAccesoPage(partyId: p.idParty)))
+                : null,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Escanear QR con la cámara'),
+          ),
           TituloSeccion('Asistentes (${lista.length})'),
           if (lista.isEmpty)
             const Text('Todavía no se vende ningún boleto.')
@@ -88,7 +99,8 @@ class _BoletosVendidosPageState extends State<BoletosVendidosPage> {
                   leading: const CircleAvatar(child: Icon(Icons.person)),
                   title: Text(b.asistente),
                   subtitle: Text('Compró ${app.usuario(b.compradorId)?.nombre ?? '-'}'
-                      ' · ${fecha(b.fechaCompra)}\n${b.codigoAcceso}'),
+                      ' · ${fecha(b.fechaCompra)}\n${b.codigoAcceso}'
+                      '${b.usadoEn != null ? ' · entró ${hora(b.usadoEn!)}' : ''}'),
                   isThreeLine: true,
                   trailing: ChipEstado.boleto(b.estado),
                 ),

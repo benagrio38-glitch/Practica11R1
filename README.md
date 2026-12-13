@@ -1,6 +1,6 @@
 # RecuParty R1
 
-Tarea 11: vistas completas de la aplicación (Flutter), actualizada con la revisión "Pantallas obligatorias y correcciones al modelo" del docente.
+Tarea 11: vistas completas de la aplicación (Flutter), actualizada con la revisión "Pantallas obligatorias y correcciones al modelo" del docente. Para la **Recuperación 1** (versión 1.1.0) le agregué una funcionalidad nueva: **escanear el QR del boleto con la cámara** en el control de acceso (sección 3.1).
 
 - Alumno: Oscar Manuel Ayala Ortiz
 - N.C. 1225100784, grupo GTID244
@@ -43,7 +43,23 @@ Usuarios de prueba (contraseña de todos: `123456`):
 | 8 | Presupuesto | Resumen por fiesta: presupuesto, servicios aceptados, otros gastos, recaudado y balance; se pueden registrar otros gastos |
 | 9 | Perfil | Editar nombre y correo, datos del negocio del proveedor, cambiar contraseña, cerrar sesión y **pedir la eliminación de la cuenta** con confirmación; al eliminarla se borran los datos personales y se desactivan sus servicios |
 
-No hice en esta versión lo que el documento marca como opcional o fase 2: reportes exportables, notificaciones, reseñas y chat. El control de acceso valida el código del boleto escrito a mano; leerlo con la cámara sería el siguiente paso.
+No hice en esta versión lo que el documento marca como opcional o fase 2: reportes exportables, notificaciones, reseñas y chat. El control de acceso valida el código del boleto escrito a mano o, desde la Recuperación 1, escaneando el QR con la cámara.
+
+### 3.1 Funcionalidad nueva (Recuperación 1): escáner de boletos
+
+En la puerta de la fiesta, escribir a mano códigos como `RP-7K3Q-9XWD` era lento y fácil de equivocarse, aunque cada boleto ya traía su QR. Por eso agregué la pantalla **Escanear boletos**: el organizador entra a *Boletos vendidos*, toca **Escanear QR con la cámara**, apunta al QR que enseña el invitado y la app le dice al instante **PUEDE ENTRAR** (verde, con el nombre del asistente) o **NO PUEDE ENTRAR** (rojo, con el motivo).
+
+- Usa las mismas reglas del control de acceso (`validarEntrada`): rechaza boletos ya usados, cancelados o de otra fiesta, y solo deja escanear al organizador.
+- Rechaza los QR que no son de RecuParty sin tocar ningún boleto.
+- La cámara lee el mismo QR muchas veces por segundo; si es el mismo texto en menos de 3 segundos se ignora, así no sale un "ya se usó" falso.
+- Lleva contadores (ya entraron / emitidos, rechazados) y una bitácora con la hora de cada lectura. La hora de entrada se guarda en SQLite y también sale en la lista de asistentes.
+- Tiene linterna y cambio de cámara; si no hay permiso de cámara, explica cómo darlo y se puede seguir validando a mano.
+
+Archivos: `lib/lector_acceso.dart` (lógica sin cámara, para poder probarla), `lib/pantallas/escaner_acceso_page.dart` (pantalla con `mobile_scanner`), botón en `lib/pantallas/boletos_vendidos_page.dart` y 12 pruebas en `test/escaner_test.dart`.
+
+![Escáner esperando](screenshots/41-escaner-esperando.png)
+![Boleto válido](screenshots/42-escaner-entra.png)
+![QR rechazado](screenshots/43-escaner-rechaza.png)
 
 ## 4. Correcciones al modelo
 
@@ -79,6 +95,14 @@ Usé `ChangeNotifier` con un `InheritedNotifier` (`AppState` y `AppScope` en `li
 
 ## 6. Cómo ejecutar la app
 
+**Requisitos:** Flutter 3.x con Dart 3.3 o más nuevo, Android 7.0 o más nuevo con cámara (para el escáner), o un navegador para la versión web.
+
+**Instalar en el celular sin compilar:** descarga el APK desde [benagrio38-glitch.github.io/RecuParty](https://benagrio38-glitch.github.io/RecuParty/), ábrelo y permite instalar apps de origen desconocido. Entra con uno de los usuarios de prueba de la sección 2.
+
+**Usar el escáner:** entra como organizador → Mis fiestas → abre una fiesta → Boletos vendidos → Escanear QR con la cámara. Con otro celular entra como invitado → Mis boletos → abre un boleto y escanea su QR.
+
+**Compilar desde el código:**
+
 ```
 flutter pub get
 flutter analyze
@@ -86,7 +110,7 @@ flutter test
 flutter run
 ```
 
-Paquetes nuevos: `crypto` (hash de contraseñas), `qr_flutter` (QR del boleto), `flutter_localizations` (calendario en español), `sqflite` y `path` (base de datos SQLite). Para las pruebas de la base en la computadora se usa `sqflite_common_ffi` (`test/base_datos_test.dart`).
+Paquetes nuevos: `crypto` (hash de contraseñas), `qr_flutter` (QR del boleto), `flutter_localizations` (calendario en español), `sqflite` y `path` (base de datos SQLite) y `mobile_scanner` (leer el QR con la cámara, permiso `CAMERA`). Para las pruebas de la base en la computadora se usa `sqflite_common_ffi` (`test/base_datos_test.dart`).
 
 Las capturas se generan con `flutter test tool/capturas_test.dart --update-goldens` y se copian de `tool/capturas/` a `screenshots/`.
 
@@ -140,6 +164,6 @@ Las capturas se generan con `flutter test tool/capturas_test.dart --update-golde
 
 ## 9. Pruebas automáticas
 
-179 pruebas: 3 del splash y login, 2 de la base de datos (que guarde los datos de ejemplo y que lo que se hace siga ahí al volver a abrir la app), 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
+191 pruebas: 12 de la funcionalidad nueva del escáner (`test/escaner_test.dart`: boleto válido, repetido, QR que no es boleto, boleto de otra fiesta, cancelado, lectura repetida de la cámara, solo el organizador y las pantallas), 3 del splash y login, 2 de la base de datos (que guarde los datos de ejemplo y que lo que se hace siga ahí al volver a abrir la app), 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
 
 ![flutter test](screenshots/17-flutter-test.png)
