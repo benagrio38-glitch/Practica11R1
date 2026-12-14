@@ -119,6 +119,11 @@ Las capturas se generan con `flutter test tool/capturas_test.dart --update-golde
 - Dispositivo/emulador usado: laptop Dell con Windows, app corriendo en el navegador Microsoft Edge (`flutter run`, Edge)
 - Fecha y modalidad de la demostración: lunes 9 de noviembre de 2026, presencial
 
+### 7.1 Video del cliente y carta de agradecimiento
+
+- Video del cliente (Geovanna Jaqueline Ayala Ortiz, Brincoland): https://youtu.be/Ebla42XWu7E
+- Carta de agradecimiento firmada: [docs/Carta_Agradecimiento_RecuParty_Firmada.pdf](docs/Carta_Agradecimiento_RecuParty_Firmada.pdf)
+
 ## 8. Screenshots
 
 ### Splash, acceso y registro
