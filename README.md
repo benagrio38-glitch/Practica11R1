@@ -172,3 +172,46 @@ Las capturas se generan con `flutter test tool/capturas_test.dart --update-golde
 191 pruebas: 12 de la funcionalidad nueva del escáner (`test/escaner_test.dart`: boleto válido, repetido, QR que no es boleto, boleto de otra fiesta, cancelado, lectura repetida de la cámara, solo el organizador y las pantallas), 3 del splash y login, 2 de la base de datos (que guarde los datos de ejemplo y que lo que se hace siga ahí al volver a abrir la app), 14 del dominio y los servicios (dinero exacto, hash de contraseñas, recuperar acceso, aforo, un boleto por asistente, cancelación con reembolso, control de acceso, baja lógica y flujo de cotización) y 7 de pantallas, 11 de los errores que se corrigieron en la depuración (reembolsos, fechas, proveedor y eliminar cuenta) y 142 que abren todas las pantallas en 4 tamaños para checar que nada truene ni se desborde.
 
 ![flutter test](screenshots/17-flutter-test.png)
+
+## 10. Recuperación 1: evidencias por criterio
+
+| # | Criterio de la rúbrica | Dónde está |
+|---|---|---|
+| 1 | Repositorio de GitHub y README | Este repositorio y este README (propósito en la sección 1, funciones en las secciones 2 y 3, requisitos e instalación en la 6) |
+| 2 | Publicación de la app | Página de descarga: [benagrio38-glitch.github.io/RecuParty](https://benagrio38-glitch.github.io/RecuParty/) · Ficha de la app: [docs/RecuParty_R1_Ficha_Tienda.pdf](docs/RecuParty_R1_Ficha_Tienda.pdf) |
+| 3 | Pruebas con usuarios y análisis | Sección 10.3 y [docs/RecuParty_R1_Pruebas_con_Usuarios.pdf](docs/RecuParty_R1_Pruebas_con_Usuarios.pdf) |
+| 4 | Video individual del código | [Video de Oscar Manuel Ayala Ortiz](https://docs.google.com/videos/d/1DrQw90vYdc3zypUhTZBDpIkPS7n8UJHZuQzPfh6m-rs/play?usp=sharing) (12:46 min) |
+| 5 | Video del cliente y carta | Sección 7.1 |
+| 6 | Propuesta y diseño de la nueva funcionalidad | Secciones 3.1 y 10.1 y [docs/RecuParty_R1_Funcionalidad_Nueva.pdf](docs/RecuParty_R1_Funcionalidad_Nueva.pdf) |
+| 7 | Implementación e integración | Sección 3.1 (archivos, reglas y capturas) y sección 9 (las 191 pruebas pasan, así que no se rompió lo anterior) |
+| 8 | Pruebas y validación | Sección 10.2 y [docs/RecuParty_R1_Funcionalidad_Nueva.pdf](docs/RecuParty_R1_Funcionalidad_Nueva.pdf) |
+
+### 10.1 Propuesta: entradas, salidas y comportamiento esperado
+
+- **Necesidad:** en la puerta de la fiesta el organizador tenía que escribir a mano códigos como `RP-7K3Q-9XWD`, lo que era lento y fácil de equivocarse, aunque cada boleto ya traía su QR.
+- **Beneficio:** el organizador valida la entrada en un segundo apuntando la cámara, y el invitado no espera en la fila.
+- **Flujo:** organizador → Mis fiestas → fiesta → Boletos vendidos → **Escanear QR con la cámara** → apunta al QR del invitado → ve el resultado → sigue con el siguiente.
+- **Entrada:** el texto que lee la cámara del QR del boleto.
+- **Salida:** tarjeta verde **PUEDE ENTRAR** con el nombre del asistente, o roja **NO PUEDE ENTRAR** con el motivo; contadores de entradas y rechazos y una bitácora con la hora.
+- **Comportamiento esperado:** si el boleto es válido se marca como usado con la hora de entrada y se guarda en SQLite; si ya se usó, está cancelado, es de otra fiesta o el QR no es de RecuParty, se rechaza sin cambiar nada; la misma lectura repetida en menos de 3 segundos se ignora.
+
+### 10.2 Escenarios de prueba
+
+| # | Escenario | Tipo | Resultado esperado | Resultado obtenido |
+|---|---|---|---|---|
+| E1 | Boleto válido | Caso esperado | PUEDE ENTRAR, boleto en Usado con la hora | Correcto (prueba automática y celular) |
+| E2 | Boleto repetido | Error | NO PUEDE ENTRAR: "Ese boleto ya se usó" | Correcto (prueba automática y celular) |
+| E3 | QR que no es boleto | Situación no esperada | NO PUEDE ENTRAR: "Ese QR no es un boleto de RecuParty" | Correcto (prueba automática y celular) |
+| E4 | Boleto de otra fiesta | Error | NO PUEDE ENTRAR: "El código no pertenece a esta fiesta" | Correcto (prueba automática) |
+| E5 | Boleto cancelado | Error | NO PUEDE ENTRAR: "Ese boleto está cancelado" | Correcto (prueba automática) |
+| E6 | Lectura repetida de la cámara | Situación no esperada | Se ignora, la bitácora queda con 1 lectura | Correcto (prueba automática) |
+| E7 | Sin permiso de cámara | Error | Aviso con instrucciones; se puede seguir validando a mano | Correcto (celular) |
+
+Las pruebas automáticas están en `test/escaner_test.dart` (`flutter test test/escaner_test.dart` → 12 pruebas, todas pasan). Las pruebas en el celular se hicieron en un Samsung Galaxy S22 (Android 16) con la versión 1.1.0.
+
+### 10.3 Pruebas con usuarios
+
+- 13 personas usaron la app y contestaron la encuesta de usabilidad (escala del 1 al 7). Promedio general: **6.40 de 7**; lo mejor calificado fue "Me gustó" (6.85) y las 13 dijeron que fue fácil descargarla e instalarla.
+- Encuesta: [Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSf1V7sfWiD2Akh1AHIr4SDz1EiohtSOd_TsAEb8i0EFIZbevg/viewform)
+- Fotos de evidencia de las 13 pruebas: [carpeta de Google Drive](https://drive.google.com/drive/folders/1tjen05vC6Ch9xA9X7z91vGxwWoktcj64k12oCvl4zBymp2oitPCQ3OgjWWxxXT0F3i5GuDVa)
+- El análisis completo, con los hallazgos y las mejoras propuestas, está en [docs/RecuParty_R1_Pruebas_con_Usuarios.pdf](docs/RecuParty_R1_Pruebas_con_Usuarios.pdf).
